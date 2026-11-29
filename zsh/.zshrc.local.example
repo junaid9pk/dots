@@ -1,0 +1,30 @@
+# Copy this file to ~/.zshrc.local and keep what applies to this machine.
+# ~/.zshrc.local is NOT tracked by the dotfiles repo. It is sourced at the
+# end of the shared .zshrc, so anything here can override the shared config.
+#
+# Rule of thumb: if a setting is only wanted on some machines, it goes here,
+# not in the shared .zshrc.
+
+# Toolchain paths installed per machine
+export PATH=$PATH:/usr/local/go/bin:$HOME/go/bin
+
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+# Start tmux by default via tmux-smart (bin/.local/bin/tmux-smart).
+# Used on the work laptop (WSL2 + Windows Terminal). The Arch desktop doesn't
+# need it because Hyprland's Super+Return runs `alacritty -e tmux-smart`.
+# - Reattaches to the first unattached session, otherwise starts a new one,
+#   so closed tabs don't leave orphan sessions piling up
+# - `exec` closes the tab on detach; remove it to fall back to a shell
+# - Skipped inside tmux, VS Code and nvim terminals, and non-interactive shells
+# - Skipped when stdin/stdout aren't a terminal (`-t 0 && -t 1`). Editors such
+#   as Zed run `zsh -l -i -c ...` without a TTY to capture the environment; an
+#   unguarded `exec tmux` dies with "open terminal failed: not a terminal", the
+#   capture fails, and Zed's agent servers (Claude ACP) fail to launch.
+# - Opt out for one shell with: NO_TMUX=1 zsh
+if [[ -o interactive ]] && [[ -t 0 && -t 1 ]] && [[ -z "$TMUX" ]] && [[ -z "$NO_TMUX" ]] \
+   && [[ "$TERM_PROGRAM" != "vscode" ]] && [[ -z "$NVIM" ]] \
+   && command -v tmux &> /dev/null; then
+  exec tmux-smart
+fi

@@ -38,7 +38,7 @@ If another repo also adds files to `~/.claude/rules`, create the folder first (`
 - **zsh** with [oh-my-zsh](https://ohmyz.sh/) plus the `zsh-autosuggestions` and `zsh-syntax-highlighting` custom plugins, `fzf`, `zoxide`
 - **tmux** with [tpm](https://github.com/tmux-plugins/tpm) cloned to `~/.tmux/plugins/tpm`, and [gitmux](https://github.com/arl/gitmux) in `~/go/bin` for the status bar
 
-Machine-specific shell config goes in `~/.zshrc.local` (sourced last) and secrets in `~/.zshenv.local`; neither is tracked.
+Machine-specific shell config goes in `~/.zshrc.local` (sourced last) and secrets in `~/.zshenv.local`; neither is tracked. Templates for both live in `zsh/` (`.zshrc.local.example`, `.zshenv.example`). If a setting isn't wanted on every machine, put it in the local file and document it in the template rather than the shared config.
 
 ### Smart Tmux Sessions (`tmux-smart`)
 
