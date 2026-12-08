@@ -61,7 +61,7 @@ Machine-specific shell config goes in `~/.zshrc.local` (sourced last) and secret
 - Guards against nested Herdr sessions (`HERDR_ENV=1`) and clears any inherited `$TMUX` variable.
 - Attaches to or creates the session named by `$HERDR_SESSION_NAME` (default: `default`).
 - **Arch Linux**: Launched via Hyprland keybind (`SUPER+Return`).
-- **WSL / Windows Terminal**: Add the `herdr-smart` block from `zsh/.zshrc.local.example` to `~/.zshrc.local` so every new tab enters Herdr automatically.
+- **WSL (Windows Alacritty)**: Add the `herdr-smart` block from `zsh/.zshrc.local.example` to `~/.zshrc.local` so every new Alacritty window enters Herdr automatically.
 
 ### Theme & WSL Sync Notes (Dark Nord)
 
@@ -70,7 +70,22 @@ Machine-specific shell config goes in `~/.zshrc.local` (sourced last) and secret
 - **First launch on a synced machine**:
   - Opening `nvim` after pulling will auto-install `gbprod/nord.nvim` via `lazy.nvim` (requires git + internet once).
   - Reloading an already-running Herdr session requires both `herdr server reload-config` and pressing `Ctrl+A` `Shift+R` inside the attached Herdr client (or detaching with `Ctrl+A` `d` and reattaching).
-- **Windows Terminal (WSL)**: `alacritty/` is Arch-only. Set Windows Terminal's color scheme background to `#161920` (with Nord ANSI colors) and use a Nerd Font (e.g., `JetBrainsMono Nerd Font`) so the prompt arrows and Neovim icons render cleanly.
+- **Alacritty on Windows (WSL)**: Windows Alacritty imports the shared config straight from the WSL repo, so theme/font size/padding stay in sync; only Windows-specific bits live in `%APPDATA%\alacritty\alacritty.toml`:
+  ```toml
+  [general]
+  import = ["//wsl.localhost/Ubuntu/home/jd/dots/alacritty/.config/alacritty/alacritty.toml"]
+
+  [terminal.shell]
+  program = "C:\\Windows\\System32\\wsl.exe"
+  args = ["-d", "Ubuntu", "--cd", "~"]
+
+  # Windows only has the "Mono" variant of JetBrainsMono Nerd Font installed
+  [font]
+  normal = { family = "JetBrainsMono Nerd Font Mono", style = "Regular" }
+  bold = { family = "JetBrainsMono Nerd Font Mono", style = "Bold" }
+  italic = { family = "JetBrainsMono Nerd Font Mono", style = "Italic" }
+  ```
+  Don't `stow alacritty` inside WSL (nothing there reads it). Herdr still starts via the `herdr-smart` block in `~/.zshrc.local`.
 - **Herdr scrollback copy (`Ctrl+A` `Shift+Y`)**: `herdr/.config/herdr/config.toml` binds `prefix+shift+y` to copy the focused pane's full unwrapped scrollback to the system clipboard. It uses `clip-copy` if installed, or falls back directly to `win32yank` / `win32yank.exe` (UTF-8 safe, recommended on WSL), `wl-copy` (Wayland), `xclip`/`xsel` (X11), or `clip.exe`.
 - **Herdr toasts & sounds on WSL**: the shared `herdr/.config/herdr/config.toml` sets `[ui.toast] delivery = "system"` (Herdr runs `notify-send`, which reaches `swaync` on Arch). WSL2 has no Linux notification daemon, so the `.zshrc.local` block from `zsh/.zshrc.local.example` generates an untracked `~/.config/herdr/config.wsl.toml` (the shared config with `delivery = "herdr"` for in-app toasts) on each shell start and points `HERDR_CONFIG_PATH` at it; restart Herdr (`herdr server stop`, then a new tab) after first adding it. Agent done/needs-input sounds need an mp3 player: `sudo apt install mpg123` (it plays through WSLg's PulseAudio server; failures show in `~/.config/herdr/herdr-client.log`).
 

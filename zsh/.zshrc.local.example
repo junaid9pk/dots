@@ -25,7 +25,7 @@ fi
 unset _herdr_shared
 
 # Start Herdr by default via herdr-smart (bin/.local/bin/herdr-smart).
-# Used on the work laptop (WSL2 + Windows Terminal) for parity with the home
+# Used on the work laptop (WSL2 + Windows Alacritty) for parity with the home
 # Arch desktop (where Hyprland's Super+Return launches herdr-smart.sh).
 # - `exec` closes the tab on detach/exit; remove it to fall back to a shell
 # - Skipped inside Herdr ($HERDR_ENV=1), tmux ($TMUX), VS Code, nvim terminals,
