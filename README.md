@@ -11,7 +11,6 @@ This repository contains only the CLI and terminal-based tools that I take with 
 - **Alacritty** (`alacritty/`)
 - **Btop** (`btop/`)
 - **Bin / Scripts** (`bin/`) - CLI utilities: `agent-bus` (cross-session agent messaging), `herdr-smart` (Herdr session launcher) and `clip-copy` (stdin to system clipboard on WSL, Wayland or X11; used by Herdr and tmux)
-- **Claude Code** (`claude/`) - Multi-agent coordination instructions (as a rules file, safe to combine with another Claude config)
 
 ## Installation
 
@@ -23,27 +22,21 @@ git clone https://github.com/junaid9pk/dots.git ~/dots
 cd ~/dots
 
 # 2. Stow the tools you want to use
-mkdir -p ~/.config/herdr ~/.claude/rules ~/.local/bin   # see notes below
-stow nvim herdr tmux zsh alacritty btop bin claude
+mkdir -p ~/.config/herdr ~/.local/bin   # see notes below
+stow nvim herdr tmux zsh alacritty btop bin
 ```
 
-Create `~/.config/herdr` (and `~/.claude/rules`, `~/.local/bin`) before stowing so runtime state and unrelated local binaries/rules stay outside the repo. If `stow` reports a conflict (for example, an existing unlinked `~/.config/herdr/config.toml`, or `~/.local/bin/agent-bus` already linked from `~/code/skills`), back up or remove that existing target first (or skip `bin` if `agent-bus` is intentionally owned by `skills`), re-run `stow`, and restart/reload (`herdr server reload-config`, then `Ctrl+A` `Shift+R` inside Herdr).
+Create `~/.config/herdr` (and `~/.local/bin`) before stowing so runtime state and unrelated local binaries stay outside the repo. If `stow` reports a conflict (for example, an existing unlinked `~/.config/herdr/config.toml`, or `~/.local/bin/agent-bus` already linked from `~/code/skills`), back up or remove that existing target first (or skip `bin` if `agent-bus` is intentionally owned by `skills`), re-run `stow`, and restart/reload (`herdr server reload-config`, then `Ctrl+A` `Shift+R` inside Herdr).
 
 ### Updating an existing machine
 
 ```bash
 cd ~/dots   # or ~/code/dotfiles/dots
 git pull
-stow -R nvim herdr zsh btop claude   # add bin if ~/.local/bin/agent-bus isn't owned by skills
+stow -R nvim herdr zsh btop          # add bin if ~/.local/bin/agent-bus isn't owned by skills
 exec zsh
 herdr server reload-config           # then press Ctrl+A Shift+R inside Herdr
 ```
-
-### Claude Code alongside another config
-
-The `claude` package only adds `~/.claude/rules/agent-bus.md`. Claude Code loads every `~/.claude/rules/*.md` file on top of `~/.claude/CLAUDE.md`, so this package doesn't own `CLAUDE.md` or `settings.json`. You can stow it next to a private or machine-specific Claude config without conflicts.
-
-If another repo also adds files to `~/.claude/rules`, create the folder first (`mkdir -p ~/.claude/rules`) so stow links each file on its own instead of linking the whole folder to this repo.
 
 ## Requirements
 
