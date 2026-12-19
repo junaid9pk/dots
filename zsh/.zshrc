@@ -58,11 +58,47 @@ brain() {
         done
     fi
 
+    # Inside Herdr with the herdr backend, launching normally tries to exec a nested
+    # `herdr` client on attach; launch --headless and focus the workspace instead.
+    local extra_args=()
+    local auto_focus=0
+    local herdr_session=""
+    if [[ "${HERDR_ENV:-}" == "1" ]] && [[ "$(cao config get terminal.backend 2>/dev/null | tr -d '"')" == "herdr" ]]; then
+        local has_headless_or_help=0
+        local arg
+        for arg in "$@"; do
+            case "$arg" in
+                --headless|-h|--help) has_headless_or_help=1; break ;;
+            esac
+        done
+        if (( ! has_headless_or_help )); then
+            extra_args+=(--headless)
+            auto_focus=1
+            herdr_session="$(cao config get terminal.herdr_session 2>/dev/null | tr -d '"')"
+            herdr_session="${herdr_session:-default}"
+        fi
+    fi
+
     cao launch \
         --agents "$agent" \
         --session-name "$session" \
         --working-directory "$PWD" \
-        "$@"
+        "${extra_args[@]}" \
+        "$@" || return $?
+
+    if (( auto_focus )); then
+        local wid
+        wid="$(herdr --session "$herdr_session" workspace list 2>/dev/null | python3 -c '
+import json, sys
+target = sys.argv[1]
+data = json.load(sys.stdin)
+for ws in data.get("result", {}).get("workspaces", []):
+    if ws.get("label") in (target, f"cao-{target}"):
+        print(ws["workspace_id"])
+        break
+' "$session" 2>/dev/null)"
+        [[ -n "$wid" ]] && herdr --session "$herdr_session" workspace focus "$wid" >/dev/null 2>&1
+    fi
 }
 
 # fzf integration (Fuzzy finder)
