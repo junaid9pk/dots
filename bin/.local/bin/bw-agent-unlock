@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Interactive unlock helper for the dedicated Bitwarden agent vault.
+# Stores BW_SESSION in the OS keyring (gnome-keyring via secret-tool),
+# never in plaintext files or agent configs.
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:$PATH"
+
+SERVER_URL="${BW_SERVER_URL:-https://vault.bitwarden.com}"
+CURRENT_SERVER="$(bw config server 2>/dev/null || true)"
+if [[ "$CURRENT_SERVER" != "$SERVER_URL" ]]; then
+  echo "Setting Bitwarden server to $SERVER_URL ..."
+  bw config server "$SERVER_URL"
+fi
+
+STATUS_JSON="$(bw status 2>/dev/null || echo '{"status":"unauthenticated"}')"
+if echo "$STATUS_JSON" | grep -q '"status":"unauthenticated"'; then
+  echo "Not logged in yet. Run 'bw login' for your dedicated AGENT Bitwarden account:"
+  bw login
+fi
+
+echo "Unlocking Bitwarden vault (syncing after unlock)..."
+SESSION="$(bw unlock --raw)"
+if [[ -z "$SESSION" ]]; then
+  echo "Failed to obtain BW_SESSION token." >&2
+  exit 1
+fi
+
+if command -v secret-tool >/dev/null 2>&1; then
+  printf '%s' "$SESSION" | secret-tool store --label="Bitwarden Agent MCP Session" service bitwarden-agent-mcp account session
+  echo "Session stored securely in OS keyring (service=bitwarden-agent-mcp)."
+else
+  echo "Warning: secret-tool not found. Export BW_SESSION manually in your shell." >&2
+fi
+
+BW_SESSION="$SESSION" bw sync >/dev/null 2>&1 || true
+echo "Vault unlocked and synced. All MCP agents (agy, codex, claude, opencode) can now use it."

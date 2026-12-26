@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Agent-agnostic Bitwarden MCP launcher (stdio transport).
+# Loads BW_SESSION from the current env or OS keyring (secret-tool)
+# so no agent config ever contains a plaintext session token.
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:$PATH"
+
+if [[ -z "${BW_SESSION:-}" ]] && command -v secret-tool >/dev/null 2>&1; then
+  BW_SESSION="$(secret-tool lookup service bitwarden-agent-mcp account session 2>/dev/null || true)"
+  export BW_SESSION
+fi
+
+# Optional Bitwarden Public API credentials for organization admin tools
+if [[ -z "${BW_CLIENTID:-}" ]] && command -v secret-tool >/dev/null 2>&1; then
+  BW_CLIENTID="$(secret-tool lookup service bitwarden-agent-mcp account client_id 2>/dev/null || true)"
+  [[ -n "$BW_CLIENTID" ]] && export BW_CLIENTID
+fi
+if [[ -z "${BW_CLIENTSECRET:-}" ]] && command -v secret-tool >/dev/null 2>&1; then
+  BW_CLIENTSECRET="$(secret-tool lookup service bitwarden-agent-mcp account client_secret 2>/dev/null || true)"
+  [[ -n "$BW_CLIENTSECRET" ]] && export BW_CLIENTSECRET
+fi
+
+if [[ -z "${BW_SESSION:-}" ]]; then
+  echo "bitwarden-mcp: vault is locked (no BW_SESSION in env or keyring). Run 'bw-agent-unlock' in a terminal first." >&2
+fi
+
+if command -v mcp-server-bitwarden >/dev/null 2>&1; then
+  exec mcp-server-bitwarden
+else
+  exec npx -y @bitwarden/mcp-server
+fi
