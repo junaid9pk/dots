@@ -16,8 +16,23 @@ for bin in win32yank win32yank.exe; do
     fi
 done
 
-if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then
-    exec wl-copy
+if command -v wl-copy >/dev/null 2>&1; then
+    if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        exec wl-copy
+    fi
+    # Fallback for headless servers (e.g. herdr/tmux started by systemd/cao-server)
+    # that lack WAYLAND_DISPLAY in their environment.
+    runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    for sock in "$runtime_dir"/wayland-*; do
+        case "$sock" in
+            *.lock) continue ;;
+        esac
+        if [ -S "$sock" ]; then
+            export XDG_RUNTIME_DIR="$runtime_dir"
+            export WAYLAND_DISPLAY="${sock##*/}"
+            exec wl-copy
+        fi
+    done
 fi
 
 if command -v xclip >/dev/null 2>&1; then
