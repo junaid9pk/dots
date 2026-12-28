@@ -1,0 +1,17 @@
+-- Copy this file to lua/local_settings.lua (gitignored) to override per-machine settings.
+return {
+    -- Paths used by ts_ls / vue_ls (leave empty if not using Vue)
+    -- vue_typescript_plugin_path = "/path/to/@vue/typescript-plugin",
+    -- typescript_path = "/path/to/typescript/lib",
+
+    -- Mason package names to skip in mason-tool-installer (see lua/jd/plugins/mason.lua)
+    -- Note: some names differ from lspconfig (e.g. "lua-language-server" vs "lua_ls").
+    disabled_mason_tools = {
+        -- "omnisharp",
+    },
+
+    -- LSP server names to skip in nvim-lspconfig (see lua/jd/plugins/lsp.lua)
+    disabled_lsp_servers = {
+        -- "omnisharp",
+    },
+}

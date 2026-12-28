@@ -3,6 +3,15 @@ onboarding = false
 [keys]
 prefix = "ctrl+a"
 detach = "prefix+d"
+edit_scrollback = ""
+
+# Open unwrapped pane scrollback in Neovim popup (line numbers, search, single-line copy).
+[[keys.command]]
+key = "prefix+e"
+type = "popup"
+width = "90%"
+height = "90%"
+command = '''PATH="$HOME/.local/bin:$PATH"; pane=$(herdr pane current | sed -n 's/.*"pane_id":"\([^"]*\)".*/\1/p'); [ -n "$pane" ] || exit 1; tmp=$(mktemp -t herdr-scrollback.XXXXXX) || exit 1; trap 'rm -f "$tmp"' EXIT; herdr pane read --source recent-unwrapped --lines 1000000 "$pane" > "$tmp" && nvim -R -c "setlocal buftype=nofile bufhidden=wipe noswapfile" -c "nnoremap <silent> <buffer> q :q!<CR>" + "$tmp"'''
 
 # Copy entire pane scrollback buffer to the system clipboard (matches tmux prefix+Y).
 [[keys.command]]

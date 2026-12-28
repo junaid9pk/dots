@@ -22,8 +22,6 @@ MODE_INDICATOR="%{$fg_bold[cyan]%}%1{❮%}"
 RPS1=""
 PROMPT='$(vi_mode_prompt_info)  %{$fg[cyan]%}%c%{$reset_color%} $(git_prompt_info)'
 
-export EDITOR=nvim
-
 # opencode
 export PATH="$HOME/.opencode/bin:$PATH"
 

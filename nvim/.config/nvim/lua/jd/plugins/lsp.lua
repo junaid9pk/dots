@@ -145,11 +145,18 @@ return {
             },
         }
 
+        local disabled_lsp = {}
+        for _, name in ipairs(SETTINGS.disabled_lsp_servers or {}) do
+            disabled_lsp[name] = true
+        end
+
         for server, config in pairs(server_configs) do
-            config.capabilities = capabilities
-            config.on_attach = config.on_attach or on_attach
-            vim.lsp.config(server, config)
-            vim.lsp.enable(server)
+            if not disabled_lsp[server] then
+                config.capabilities = capabilities
+                config.on_attach = config.on_attach or on_attach
+                vim.lsp.config(server, config)
+                vim.lsp.enable(server)
+            end
         end
     end,
 }

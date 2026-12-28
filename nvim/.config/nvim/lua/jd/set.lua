@@ -29,8 +29,9 @@ vim.o.foldlevel = 3
 
 vim.o.undofile = true
 
+vim.opt.clipboard = "unnamedplus"
+
 if vim.fn.has("wsl") == 1 then
-    vim.opt.clipboard = "unnamedplus"
     vim.g.clipboard = {
         name = "win32yank",
         copy = { ["+"] = "win32yank -i --crlf", ["*"] = "win32yank -i --crlf" },
