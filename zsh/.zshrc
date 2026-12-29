@@ -16,9 +16,9 @@ plugins=(git vi-mode zsh-autosuggestions zsh-syntax-highlighting)
 
 source $ZSH/oh-my-zsh.sh
 
-# Turn the left prompt arrow itself into the vi-mode indicator (no RPROMPT).
-INSERT_MODE_INDICATOR="%(?:%{$fg_bold[green]%}%1{❯%}:%{$fg_bold[red]%}%1{❯%})"
-MODE_INDICATOR="%{$fg_bold[cyan]%}%1{❮%}"
+# Use bar/block shape as the vi-mode indicator on the left prompt (no RPROMPT).
+INSERT_MODE_INDICATOR="%(?:%{$fg_bold[green]%}%1{┃%}:%{$fg_bold[red]%}%1{┃%})"
+MODE_INDICATOR="%{$fg_bold[yellow]%}%1{█%}"
 RPS1=""
 PROMPT='$(vi_mode_prompt_info)  %{$fg[cyan]%}%c%{$reset_color%} $(git_prompt_info)'
 
