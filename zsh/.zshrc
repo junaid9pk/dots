@@ -10,17 +10,18 @@ zstyle ':omz:update' mode auto
 # for vim mode
 export KEYTIMEOUT=1
 bindkey -v
+VI_MODE_SET_CURSOR=true
+VI_MODE_CURSOR_NORMAL=2  # steady block
+VI_MODE_CURSOR_VISUAL=2  # steady block
+VI_MODE_CURSOR_INSERT=6  # steady bar/beam
 
 plugins=(git vi-mode zsh-autosuggestions zsh-syntax-highlighting)
 
 
 source $ZSH/oh-my-zsh.sh
 
-# Use bar/block shape as the vi-mode indicator on the left prompt (no RPROMPT).
-INSERT_MODE_INDICATOR="%(?:%{$fg_bold[green]%}%1{┃%}:%{$fg_bold[red]%}%1{┃%})"
-MODE_INDICATOR="%{$fg_bold[yellow]%}%1{█%}"
+# Suppress vi-mode's default <<< right prompt; the cursor shape shows the mode.
 RPS1=""
-PROMPT='$(vi_mode_prompt_info)  %{$fg[cyan]%}%c%{$reset_color%} $(git_prompt_info)'
 
 # opencode
 export PATH="$HOME/.opencode/bin:$PATH"

@@ -66,7 +66,7 @@ Machine-specific shell config goes in `~/.zshrc.local` (sourced last) and secret
 ### Theme & WSL Sync Notes (Dark Nord)
 
 - **Shared palette**: `herdr`, `nvim` (`gbprod/nord.nvim` + `lualine` `auto`), `alacritty`, and `btop` (`nord.theme`, `theme_background = false`) all use Nord Frost accents with a deeper `#161920` Polar Night background.
-- **Zsh vi-mode prompt**: The left prompt indicator mirrors Vim's cursor shape (`┃` green/red in insert mode, `█` yellow in normal mode), with `RPS1` cleared. Reload with `exec zsh`.
+- **Zsh vi-mode cursor**: Uses oh-my-zsh `vi-mode`'s cursor switching (`VI_MODE_SET_CURSOR=true`: steady beam in insert mode, steady block in normal/visual mode) with the default `robbyrussell` prompt and `RPS1` cleared. Reload with `exec zsh`.
 - **First launch on a synced machine**:
   - Opening `nvim` after pulling will auto-install `gbprod/nord.nvim` via `lazy.nvim` (requires git + internet once).
   - Reloading an already-running Herdr session requires both `herdr server reload-config` and pressing `Ctrl+A` `Shift+R` inside the attached Herdr client (or detaching with `Ctrl+A` `d` and reattaching).
