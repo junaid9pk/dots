@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# Export cookies from the persistent agent Chromium profile into strict 0600
+# Netscape HTTP Cookie File format for yt-dlp / snooker-media.
+# Never prints cookie values.
+set -euo pipefail
+
+PY_BIN=""
+for cand in \
+  "$HOME/code/snooker-media/.venv/bin/python" \
+  "$HOME/code/browser-agent/.venv/bin/python"; do
+  if [[ -x "$cand" ]]; then
+    PY_BIN="$cand"
+    break
+  fi
+done
+
+if [[ -z "$PY_BIN" ]]; then
+  echo "agent-browser-export-cookies: no Playwright Python venv found." >&2
+  exit 1
+fi
+
+exec "$PY_BIN" - "$@" <<'PY'
+from __future__ import annotations
+
+import argparse
+import glob
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+PRESETS: dict[str, list[str]] = {
+    "youtube": ["youtube.com", "google.com"],
+    "x": ["x.com", "twitter.com"],
+    "instagram": ["instagram.com"],
+    "tiktok": ["tiktok.com"],
+    "facebook": ["facebook.com"],
+    "all": [],
+}
+
+
+def find_chromium() -> str | None:
+    pattern = os.path.expanduser("~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome")
+    matches = sorted(glob.glob(pattern))
+    return matches[-1] if matches else None
+
+
+def matches_domain(cookie_domain: str, filters: list[str]) -> bool:
+    if not filters:
+        return True
+    dom = cookie_domain.lstrip(".").lower()
+    return any(dom == f or dom.endswith(f".{f}") or f in dom for f in filters)
+
+
+def to_netscape_line(c: dict) -> str:
+    domain = str(c.get("domain", ""))
+    include_subdomains = "TRUE" if domain.startswith(".") else "FALSE"
+    path = str(c.get("path", "/")) or "/"
+    secure = "TRUE" if c.get("secure") else "FALSE"
+    expires_raw = c.get("expires", 0)
+    expires = int(expires_raw) if isinstance(expires_raw, (int, float)) and expires_raw > 0 else 0
+    name = str(c.get("name", ""))
+    value = str(c.get("value", ""))
+    return f"{domain}\t{include_subdomains}\t{path}\t{secure}\t{expires}\t{name}\t{value}"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="agent-browser-export-cookies",
+        description="Export cookies from ~/.local/share/agent-browser-profile to 0600 Netscape format.",
+    )
+    parser.add_argument(
+        "--domain",
+        default="all",
+        help="Preset (youtube, x, instagram, tiktok, facebook, all) or comma-separated domain substrings.",
+    )
+    parser.add_argument(
+        "--output",
+        default="",
+        help="Output cookie file path (default: ~/.config/snooker-media/cookies/<domain>.txt).",
+    )
+    parser.add_argument(
+        "--profile",
+        default=os.environ.get("AGENT_BROWSER_PROFILE", "~/.local/share/agent-browser-profile"),
+        help="Persistent Chromium user-data-dir.",
+    )
+    parser.add_argument(
+        "--allow-empty",
+        action="store_true",
+        help="Allow writing an output file even when 0 matching cookies are found.",
+    )
+    args = parser.parse_args()
+
+    domain_key = args.domain.strip().lower()
+    if domain_key in PRESETS:
+        filters = PRESETS[domain_key]
+    else:
+        filters = [d.strip().lower() for d in domain_key.split(",") if d.strip()]
+
+    safe_name = domain_key.replace(",", "_").replace("/", "_") or "all"
+    out_path = Path(
+        args.output or f"~/.config/snooker-media/cookies/{safe_name}.txt"
+    ).expanduser()
+    profile_dir = Path(args.profile).expanduser()
+
+    profile_dir.mkdir(parents=True, exist_ok=True)
+    os.chmod(profile_dir, 0o700)
+    out_parent_existed = out_path.parent.exists()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    if not out_parent_existed or (
+        os.stat(out_path.parent).st_uid == os.getuid()
+        and out_path.parent != Path("/tmp")
+    ):
+        os.chmod(out_path.parent, 0o700)
+
+    exe = find_chromium()
+    launch_kwargs: dict = {"headless": True}
+    if exe:
+        launch_kwargs["executable_path"] = exe
+
+    try:
+        with sync_playwright() as p:
+            ctx = p.chromium.launch_persistent_context(str(profile_dir), **launch_kwargs)
+            try:
+                cookies = ctx.cookies()
+            finally:
+                ctx.close()
+    except Exception as exc:
+        msg = str(exc)
+        if "SingletonLock" in msg or "ProcessSingleton" in msg or "profile appears to be in use" in msg.lower():
+            print(
+                "ERROR: persistent browser profile is locked. Close agent-browser-login / playwright-mcp first and retry.",
+                file=sys.stderr,
+            )
+            return 2
+        print(f"ERROR: failed to read cookies from profile: {msg}", file=sys.stderr)
+        return 1
+
+    selected = [c for c in cookies if matches_domain(str(c.get("domain", "")), filters)]
+    if len(selected) == 0 and not args.allow_empty:
+        print(
+            f"ERROR: 0 matching cookies found for filter={domain_key!r} in {profile_dir}. "
+            "Sign in via agent-browser-login first (or pass --allow-empty to write an empty file).",
+            file=sys.stderr,
+        )
+        return 3
+    lines = ["# Netscape HTTP Cookie File", "# Exported by agent-browser-export-cookies"]
+    lines.extend(to_netscape_line(c) for c in selected)
+    payload = "\n".join(lines) + "\n"
+
+    fd, tmp_name = tempfile.mkstemp(prefix=".cookies_", dir=str(out_path.parent))
+    try:
+        os.chmod(tmp_name, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(payload)
+        os.replace(tmp_name, out_path)
+        os.chmod(out_path, 0o600)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+
+    mode = oct(os.stat(out_path).st_mode & 0o777)
+    print(f"Exported {len(selected)} cookies (filter={domain_key}) -> {out_path} (mode={mode})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+PY

@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Launch the shared persistent agent Chromium profile visibly on Hyprland
+# so the user can sign into low-privilege accounts (2FA/CAPTCHAs handled manually).
+set -euo pipefail
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+  cat <<'EOF'
+Usage: agent-browser-login [URL ...]
+
+Opens the persistent 0700 Chromium profile (~/.local/share/agent-browser-profile)
+visibly so you can sign in once to low-privilege research accounts. Close the
+window when finished so agent-playwright-mcp or agent-browser-export-cookies can
+use the profile without lock conflicts.
+
+Example:
+  agent-browser-login https://www.instagram.com https://www.facebook.com https://x.com https://www.tiktok.com
+EOF
+  exit 0
+fi
+
+CHROME_BIN=""
+for candidate in "$HOME/.cache/ms-playwright"/chromium-*/chrome-linux*/chrome; do
+  if [[ -x "$candidate" ]]; then
+    CHROME_BIN="$candidate"
+  fi
+done
+
+if [[ -z "$CHROME_BIN" ]]; then
+  echo "agent-browser-login: no cached Chromium found under ~/.cache/ms-playwright/." >&2
+  exit 1
+fi
+
+PROFILE_DIR="${AGENT_BROWSER_PROFILE:-$HOME/.local/share/agent-browser-profile}"
+mkdir -p "$PROFILE_DIR"
+chmod 700 "$PROFILE_DIR"
+
+if [[ $# -eq 0 ]]; then
+  set -- "about:blank"
+fi
+
+exec "$CHROME_BIN" \
+  --user-data-dir="$PROFILE_DIR" \
+  --password-store=basic \
+  --use-mock-keychain \
+  --ozone-platform-hint=auto \
+  --no-first-run \
+  --no-default-browser-check \
+  "$@"

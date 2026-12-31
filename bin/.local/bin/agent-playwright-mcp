@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Agent-agnostic Playwright MCP launcher (stdio transport).
+# Reuses cached Playwright Chromium and a persistent 0700 profile
+# so authenticated sessions survive across agy/codex runs.
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:$PATH"
+
+CHROME_BIN=""
+for candidate in "$HOME/.cache/ms-playwright"/chromium-*/chrome-linux*/chrome; do
+  if [[ -x "$candidate" ]]; then
+    CHROME_BIN="$candidate"
+  fi
+done
+
+if [[ -z "$CHROME_BIN" ]]; then
+  echo "agent-playwright-mcp: no cached Chromium found under ~/.cache/ms-playwright/." >&2
+  exit 1
+fi
+
+PROFILE_DIR="${AGENT_BROWSER_PROFILE:-$HOME/.local/share/agent-browser-profile}"
+OUT_DIR="$HOME/.cache/playwright-mcp"
+
+mkdir -p "$PROFILE_DIR" "$OUT_DIR"
+chmod 700 "$PROFILE_DIR" "$OUT_DIR"
+
+ARGS=(
+  --executable-path "$CHROME_BIN"
+  --user-data-dir "$PROFILE_DIR"
+  --output-dir "$OUT_DIR"
+  --viewport-size 1280x800
+  --idle-timeout 300000
+  --redact-url-params access_token,code,token,session,key
+)
+
+if [[ "${PLAYWRIGHT_MCP_HEADLESS:-0}" == "1" ]] || [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
+  ARGS+=(--headless)
+fi
+
+exec "$HOME/.local/bin/playwright-mcp" "${ARGS[@]}" "$@"
